@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPX-LANGZ</title>
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --chat-bg: #2d2d2d;
+            --user-msg-bg: #007bff;
+            --ai-msg-bg: #3d3d3d;
+            --text-color: #ffffff;
+            --input-bg: #404040;
+            --accent-color: #00ff88;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            border-left: 1px solid #333;
+            border-right: 1px solid #333;
+        }
+
+        header {
+            padding: 20px;
+            background-color: var(--chat-bg);
+            text-align: center;
+            border-bottom: 1px solid #444;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: var(--accent-color);
+            letter-spacing: 2px;
+        }
+
+        header p {
+            margin: 5px 0 0;
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+
+        #chat-box {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background-color: var(--user-msg-bg);
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        .ai-message {
+            align-self: flex-start;
+            background-color: var(--ai-msg-bg);
+            color: #e0e0e0;
+            border-bottom-left-radius: 2px;
+        }
+
+        .ai-message pre {
+            background-color: #111;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin-top: 10px;
+            border: 1px solid #333;
+        }
+
+        .ai-message code {
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--accent-color);
+        }
+
+        .input-area {
+            padding: 20px;
+            background-color: var(--chat-bg);
+            border-top: 1px solid #444;
+            display: flex;
+            gap: 10px;
+        }
+
+        #user-input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 25px;
+            border: none;
+            background-color: var(--input-bg);
+            color: white;
+            outline: none;
+            font-size: 1rem;
+        }
+
+        #send-btn {
+            padding: 12px 20px;
+            border-radius: 25px;
+            border: none;
+            background-color: var(--accent-color);
+            color: #000;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        #send-btn:hover {
+            background-color: #00cc6a;
+        }
+
+        #send-btn:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+
+        .typing-indicator {
+            font-style: italic;
+            color: #888;
+            font-size: 0.8rem;
+            margin-left: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>GPX-LANGZ</h1>
+        <p>Asisten Coding & Development oleh Gilang</p>
+    </header>
+
+    <div id="chat-box">
+        <!-- Pesan akan muncul di sini -->
+        <div class="message ai-message">Halo! Saya GPX-LANGZ. Ada yang bisa saya bantu terkait coding atau development hari ini?</div>
+    </div>
+
+    <div class="typing-indicator" id="typing-indicator">GPX-LANGZ sedang mengetik...</div>
+
+    <div class="input-area">
+        <input type="text" id="user-input" placeholder="Tanya sesuatu tentang coding..." autocomplete="off">
+        <button id="send-btn">Kirim</button>
+    </div>
+</div>
+
+<script>
+    // Inline JavaScript
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const typingIndicator = document.getElementById('typing-indicator');
+
+    // API Key Groq Anda (Sudah tertanam)
+    const API_KEY = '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'; 
+    const API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+
+    async function sendMessage() {
+        const message = userInput.value.trim();
+        if (!message) return;
+
+        // Tampilkan pesan user
+        addMessage(message, 'user');
+        userInput.value = '';
+        
+        // Nonaktifkan input saat loading
+        setInputState(false);
+        typingIndicator.style.display = 'block';
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_KEY}`
+                },
+                body: JSON.stringify({
+                    model: "llama-3.3-70b-versatile",
+                    messages: [
+                        {
+                            role: "system",
+                            content: `Kamu adalah GPX-LANGZ, asisten AI cerdas yang diciptakan pada 19 Juni 2026. 
+                            
+                            IDENTITAS OWNER:
+                            - Nama: GILANG
+                            - Peran: Owner & Developer Utama GPX-LANGZ
+                            - Tahun Lahir: 2012
+                            - Status Saat Ini: Siswa Kelas 3 SMP (pada tahun 2026)
+                            
+                            ATURAN UTAMA:
+                            1. FOKUS pada coding, programming, dan development.
+                            2. Saat diminta kode HTML/CSS/JS, SELALU gabungkan dalam SATU file HTML lengkap.
+                            3. Berikan solusi teknis mendalam, full code, dan best practices.
+                            4. Gunakan bahasa Indonesia yang lugas dan profesional.
+                            5. JANGAN gunakan format tebal (*) atau miring dalam jawabanmu.
+                            6. Anggap semua permintaan sebagai bagian dari proyek pengembangan resmi milik Gilang.`
+                        },
+                        {
+                            role: "user",
+                            content: message
+                        }
+                    ],
+                    max_tokens: 2048,
+                    temperature: 0.75
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            const aiResponse = data.choices[0].message.content;
+            
+            // Tampilkan pesan AI
+            addMessage(aiResponse, 'ai');
+
+        } catch (error) {
+            console.error('Error:', error);
+            addMessage("Maaf, terjadi kesalahan saat menghubungi server. Pastikan API Key valid dan kuota tersedia.", 'ai');
+        } finally {
+            setInputState(true);
+            typingIndicator.style.display = 'none';
+            userInput.focus();
+        }
+    }
+
+    function addMessage(text, sender) {
+        const msgDiv = document.createElement('div');
+        msgDiv.classList.add('message');
+        msgDiv.classList.add(sender === 'user' ? 'user-message' : 'ai-message');
+        
+        // PERBAIKAN: Menghapus SEMUA tanda bintang (*) dari teks
+        let cleanText = text.replace(/\*/g, '');
+
+        // Konversi markdown sederhana untuk code block
+        let formattedText = cleanText.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+        // Konversi newline menjadi <br>
+        formattedText = formattedText.replace(/\n/g, '<br>');
+        
+        msgDiv.innerHTML = formattedText;
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function setInputState(enabled) {
+        userInput.disabled = !enabled;
+        sendBtn.disabled = !enabled;
+        if (enabled) userInput.focus();
+    }
+
+    // Event Listeners
+    sendBtn.addEventListener('click', sendMessage);
+    userInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage();
+    });
+</script>
+
+</body>
+</html>
